@@ -1,0 +1,13 @@
+* text=auto
+
+*.ttx  text eol=lf
+*.svg  text eol=lf
+*.fea  text eol=lf
+*.html text eol=lf
+*.py   text eol=lf
+*.cpp  text eol=lf
+*.csv  text eol=lf
+
+*.cff filter=lfs diff=lfs merge=lfs -text
+*.ttf filter=lfs diff=lfs merge=lfs -text
+*.otf filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,2 @@
+https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/TraditionalChinese/NotoSansCJKtc-Bold.otf
+SHA-256 3ee160e5015106e3ec1a394301df54fa9bbbf8a251519984aec5c0abc50840c0

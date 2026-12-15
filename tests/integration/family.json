@@ -1,0 +1,17 @@
+{
+  "Regular": {
+    "sha256": "0ca081382acc6de65ac93090faac234e5b04b412bdc3eda48790fc4f6548eba2"
+  },
+  "SemiBold": {
+    "sha256": "d22a5f4cd583b576b02f7a4f6ef7db1625baaaf286afd654f7b5fc5d21534e00"
+  },
+  "Bold": {
+    "sha256": "4160aa53d1336441899c64f9ac9a97eeab584eca0225c2e086116073872eeaa6"
+  },
+  "Italic": {
+    "sha256": "8f0b823f46597f13d32596dddf0800c4208493a42c0e816faa59b53b42a7e7d8"
+  },
+  "Monospace": {
+    "sha256": "d19540a898a227ba9b2fbfb2d846e921dd8a7a6ca2f46db0517281c6a4b5127c"
+  }
+}

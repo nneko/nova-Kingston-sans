@@ -1,0 +1,2 @@
+https://raw.githubusercontent.com/google/fonts/main/ufl/ubuntumono/UbuntuMono-Bold.ttf
+SHA-256 11f15c3a6bbd998a8695fdefb3475931c3789aa035d7546f2efe78e83b352f6b

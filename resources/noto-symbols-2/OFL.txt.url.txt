@@ -1,0 +1,2 @@
+https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssymbols2/OFL.txt
+SHA-256 b118dd41337806a5d4797052c77caf3bd096aed783e5eb21b4d11154351e1ac0

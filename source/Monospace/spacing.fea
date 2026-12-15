@@ -1,0 +1,13 @@
+languagesystem DFLT dflt;
+languagesystem latn dflt;
+feature kern {
+  pos uni0062 <90 0 0 0> uni0072;
+  pos uni0072 <30 0 0 0> uni006F;
+  pos uni006A <65 0 0 0> uni0075;
+  pos uni006C <52 0 0 0> uni0061;
+  pos uni0070 <32 0 0 0> uni0073;
+  pos uni0075 <-24 0 0 0> uni006D;
+  pos uni006F <-45 0 0 0> uni0077;
+  pos uni0067 <35 0 0 0> uni002E;
+  pos uni0074 <50 0 0 0> uni006F;
+} kern;

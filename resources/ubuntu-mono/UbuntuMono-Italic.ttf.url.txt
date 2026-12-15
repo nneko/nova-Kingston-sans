@@ -1,0 +1,2 @@
+https://raw.githubusercontent.com/google/fonts/main/ufl/ubuntumono/UbuntuMono-Italic.ttf
+SHA-256 960b2bc286c2ff7d49073303858c65e1fc9013c17a971b61123b02c39454ef75

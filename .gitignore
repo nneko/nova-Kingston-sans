@@ -1,0 +1,17 @@
+# Generated font builds
+/build/
+
+# Generated validation reports
+/tests/results/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# macOS
+.DS_Store
+
+# Temporary files
+*.tmp
+*.log

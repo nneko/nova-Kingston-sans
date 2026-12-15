@@ -1,0 +1,2 @@
+https://raw.githubusercontent.com/google/fonts/main/ofl/notosansmath/OFL.txt
+SHA-256 403a95275b469061b7d4371c328e0ada3bc7d63328abe2e88aad5cd243b2fe21
