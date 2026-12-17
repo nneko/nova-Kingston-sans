@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "FullName": "Nova Kingston Sans Italic",
+  "FamilyName": "Nova Kingston Sans",
+  "Weight": "Regular",
+  "ItalicAngle": -10,
+  "FontMatrix": [
+    0.0005,
+    0,
+    0,
+    0.0005,
+    0,
+    0
+  ],
+  "FontBBox": [
+    0,
+    -1557,
+    1803,
+    4900
+  ],
+  "FontName": "NovaKingstonSans-Italic"
+}

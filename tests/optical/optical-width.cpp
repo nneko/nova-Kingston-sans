@@ -1,5 +1,4 @@
-#include <CoreText/CoreText.h>
-#include <CoreGraphics/CoreGraphics.h>
+#include <cstdlib>
 #include <cstdio>
 #include <vector>
 #include <cmath>
@@ -22,11 +21,6 @@ struct Glyph{
  curves.push_back(s);
  }
 };
-void proc(void* data,const CGPathElement* el){
- auto& g=*(Glyph*)data;
- auto pt=[&](int i){return P{el->points[i].x,el->points[i].y};};
- switch(int(el->type)){case 0:g.prev=g.start=pt(0);break;case 1:g.segment({}, {},pt(0),1);break;case 2:g.segment(pt(0),{},pt(1),2);break;case 3:g.segment(pt(0),pt(1),pt(2),3);break;case 4:if((g.prev-g.start).length()>1e-6)g.segment({},{},g.start,1);}
-}
 struct Event{double p;int sign;};
 double quartile(vector<double>& x,double q){if(x.empty())return 0;sort(x.begin(),x.end());return x[(int)((x.size()-1)*q)];}
 double chords(const Glyph &g,int axis,double low,double height,double*result){
@@ -60,19 +54,60 @@ double chords(const Glyph &g,int axis,double low,double height,double*result){
  }
  result[0]=quartile(lengths,.25);result[1]=quartile(lengths,.50);return sum*height/N;
 }
-int main(int argc,char**argv){
- if(argc!=4)return 1;
- CGDataProviderRef provider=CGDataProviderCreateWithFilename(argv[1]);if(!provider)return 2;
- auto cg=CGFontCreateWithDataProvider(provider);if(!cg)return 3;
- auto face=CTFontCreateWithGraphicsFont(cg,1000,nullptr,nullptr);
- FILE* input=fopen(argv[2],"r"),*out=fopen(argv[3],"wx");if(!input||!out)return 4;
- unsigned cp,gid;fprintf(out,"code,width,height,area,perimeter,optical,density,v25,v50,h25,h50\n");
- while(fscanf(input,"%u %u",&cp,&gid)==2){
- CGPathRef path=CTFontCreatePathForGlyph(face,gid,nullptr);if(!path)continue;
- auto box=CGPathGetPathBoundingBox(path);Glyph g;CGPathApply(path,&g,proc);CGPathRelease(path);
- double w=box.size.width,h=box.size.height;if(!g.len||w<.001||h<.001)continue;
- double v[4];double av=chords(g,0,box.origin.y,h,v);double ah=chords(g,1,box.origin.x,w,v+2);
- double area=abs(g.area);fprintf(out,"%u,%.5f,%.5f,%.6f,%.6f,%.5f,%.6f,%.4f,%.4f,%.4f,%.4f\n",cp,w,h,area,g.len,2*area/g.len,(av+ah)/(2*w*h),v[0],v[1],v[2],v[3]);
+// Include interior extrema of both quadratic and cubic Beziers.
+struct Bounds {
+ double lo=INFINITY, hi=-INFINITY;
+ void include(double x){lo=min(lo,x); hi=max(hi,x);}
+ void add(double p,double b,double c,double d){
+  auto eval=[&](double t){if(t>=0 && t<=1)include(p+t*(b+t*(c+t*d)));};
+  eval(0);eval(1);
+  if(d==0){if(c!=0)eval(-b/(2*c));return;}
+  double disc=c*c-3*d*b;
+  if(disc>=0){eval((-c+sqrt(disc))/(3*d));eval((-c-sqrt(disc))/(3*d));}
  }
- fclose(out);CFRelease(face);CGFontRelease(cg);CGDataProviderRelease(provider);
+};
+double read_number(){
+ double n;
+ if(fread(&n,sizeof n,1,stdin)!=1 || !isfinite(n))exit(2);
+ return n;
+}
+int main(int argc,char**argv){
+ if(argc!=3)return 1;
+ bool audit=atoi(argv[1])==2000;
+ double scale=atof(argv[1])/atof(argv[2]);
+ auto point=[&](){return P{read_number()*scale,read_number()*scale};};
+ if(!audit)puts("code,width,height,area,perimeter,optical,density,v25,v50,h25,h50");
+ double code;
+ while(fread(&code,sizeof code,1,stdin)==1){
+  Glyph g;int loops=0,holes=0,invalid=0;double before=0;bool open=false;
+  for(;;){
+   int op=int(read_number());
+   if(op==-1)break;
+   if((op==0)==open)return 3;
+   if(op==0){open=true;before=g.area;g.prev=g.start=point();}
+   else if(op==1)g.segment({},{},point(),1);
+   else if(op==2){P b=point();g.segment(b,{},point(),2);}
+   else if(op==3){P b=point();P c=point();g.segment(b,c,point(),3);}
+   else if(op==4){
+    if((g.prev-g.start).length()>1e-6)g.segment({},{},g.start,1);
+    open=false;loops++;holes+=g.area>before;invalid+=abs(g.area-before)<1e-8;
+   }else return 4;
+  }
+  if(open)return 5;
+  Bounds x,y;
+  for(auto &s:g.curves){
+   x.add(s.a.x,s.b.x,s.c.x,s.d.x);
+   y.add(s.a.y,s.b.y,s.c.y,s.d.y);
+  }
+  double area=abs(g.area);
+  if(audit){
+   printf("%d,%d,%d,%d,%.6f,%.6f,%.6f\n",int(code),loops,holes,invalid,loops?y.lo:0,loops?y.hi:0,area);
+   continue;
+  }
+  double w=x.hi-x.lo,h=y.hi-y.lo;
+  if(!g.len||w<.001||h<.001)continue;
+  double v[4];double av=chords(g,0,y.lo,h,v);double ah=chords(g,1,x.lo,w,v+2);
+  printf("%u,%.5f,%.5f,%.6f,%.6f,%.5f,%.6f,%.4f,%.4f,%.4f,%.4f\n",unsigned(code),w,h,area,g.len,2*area/g.len,(av+ah)/(2*w*h),v[0],v[1],v[2],v[3]);
+ }
+ return ferror(stdin)||fflush(stdout)!=0;
 }

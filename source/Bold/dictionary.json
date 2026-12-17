@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "FullName": "Nova Kingston Sans Bold",
+  "FamilyName": "Nova Kingston Sans",
+  "Weight": "Bold",
+  "FontMatrix": [
+    0.0005,
+    0,
+    0,
+    0.0005,
+    0,
+    0
+  ],
+  "FontBBox": [
+    0,
+    -1475,
+    1788,
+    4965
+  ],
+  "FontName": "NovaKingstonSans-Bold"
+}

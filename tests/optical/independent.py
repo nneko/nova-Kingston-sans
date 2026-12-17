@@ -9,7 +9,7 @@ def group(k):
  if k in ['Latin','Latin-Extended','Greek','Cyrillic','Numerals']:return k
  if 'Kana' in k or 'Katakana' in k or 'Hiragana' in k:return 'Kana'
  return k
-groups={int(r['Unicode'][2:],16):group(r['Batch']) for r in csv.DictReader(open('source/manifest.csv'))}
+groups={int(r['Unicode'][2:],16):group(r['Batch']) for r in csv.DictReader(open('tests/manifest.csv'))}
 src=sys.argv[1]
 refs=sys.argv[2:]
 model=load(src);maps={n:load(n) for n in refs}

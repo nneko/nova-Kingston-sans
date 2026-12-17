@@ -1,18 +1,95 @@
+.DEFAULT_GOAL := verify
+.PHONY: verify
+verify: test-all test-csv
+
 STYLES := Regular SemiBold Bold Italic Monospace
 PYTHON ?= python3
 OTF := $(STYLES:%=build/opentype/NovaKingstonSans-%.otf)
-.PHONY: all test
-all: $(OTF)
+CFF := $(STYLES:%=build/outlines/%.cff)
+.PHONY: all outlines otf woff test banner FORCE
+.SECONDARY: $(CFF)
+all: otf woff
+
+outlines: $(CFF)
+
+otf: $(OTF)
+	$(PYTHON) -B aux/notices.py
+
+woff: otf
 	$(PYTHON) -B aux/webfonts.py
 
-build/opentype/NovaKingstonSans-%.otf: source/%/spacing.fea source/%/approved.cff source/%/metadata.ttx aux/build.py
+# Always check for edited and missing sheets. Identical output keeps its timestamp.
+FORCE:
+
+build/outlines/%.cff: FORCE source/%/dictionary.json source/%/extra/notdef.svg source/%/metadata.ttx aux/%.index aux/compile-outlines.py
+	$(PYTHON) -B aux/compile-outlines.py $*
+
+build/opentype/NovaKingstonSans-%.otf: build/outlines/%.cff source/%/spacing.fea source/%/metadata.ttx aux/build.py
 	$(PYTHON) -B aux/build.py $*
 
-test: all
+banner: otf
+	$(PYTHON) -B aux/banner.py build/banner.svg
+
+test: all check-python review
 	$(PYTHON) -B tests/unit/test_manifest.py
 	$(PYTHON) -B tests/integration/test_tables.py
+	$(PYTHON) -B tests/integration/svg_outlines.py
 	$(PYTHON) -B tests/integration/identity.py
+	$(PYTHON) -B tests/integration/locked.py
 	$(PYTHON) -B tests/integration/regression.py
 	$(PYTHON) -B tests/integration/spacing.py
 	$(PYTHON) -B tests/integration/clearance.py
+	$(PYTHON) -B tests/integration/recompile.py
 	$(PYTHON) -B tests/integration/test_family.py
+	$(PYTHON) -B tests/integration/layout.py
+	$(PYTHON) -B tests/integration/specimen.py
+
+.PHONY: test-all test-render test-geometry test-optical
+export CXX
+test-all: test test-render test-geometry test-optical
+
+test-render: otf check-python
+	$(PYTHON) -B tests/integration/render.py
+
+test-geometry: otf check-python
+	$(PYTHON) -B tests/integration/baseline.py
+	$(PYTHON) -B tests/integration/terminals.py
+	$(PYTHON) -B tests/integration/roundness.py
+	$(PYTHON) -B tests/integration/latin_height.py
+	$(PYTHON) -B tests/integration/axis.py
+	$(PYTHON) -B tests/integration/joins.py
+	$(PYTHON) -B tests/integration/pinches.py
+	$(PYTHON) -B tests/integration/dimples.py
+	$(PYTHON) -B tests/unit/test_measurement.py
+	$(PYTHON) -B tests/integration/contours.py build/validation/previous
+	$(PYTHON) -B tests/integration/release_geometry.py build/validation/previous
+	$(PYTHON) -B tests/integration/release_shoulders.py build/validation/previous
+	$(PYTHON) -B tests/integration/adjacent.py build/validation/previous
+
+test-optical: otf check-python test-heights
+	$(PYTHON) -B tests/optical/suite.py
+
+.PHONY: check-python
+check-python:
+	$(PYTHON) -B -c "import sys; sys.exit(0 if __debug__ else 'Disable Python optimization to enable validation assertions')"
+
+.PHONY: test-csv test-all-csv
+test-csv: $(OTF) check-python test-heights-csv
+	$(PYTHON) -B tests/optical/offline.py
+
+test-all-csv: test test-render test-geometry test-csv
+
+.PHONY: review
+review: test-csv
+	$(PYTHON) -B tests/integration/sign_checks.py
+
+.PHONY: docs
+docs: check-python
+	$(PYTHON) -B aux/docs.py
+
+.PHONY: test-heights test-heights-csv
+test-heights: $(OTF) check-python
+	$(PYTHON) -B tests/integration/height_benchmark.py
+
+test-heights-csv: $(OTF) check-python
+	$(PYTHON) -B tests/integration/height_benchmark.py --csv

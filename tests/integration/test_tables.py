@@ -3,7 +3,7 @@ from pathlib import Path
 from fontTools.ttLib import TTFont
 class FamilyTest(unittest.TestCase):
  def test_all_fonts(self):
-  with open('source/manifest.csv') as f:codes=set(int(r['Unicode'][2:],16) for r in csv.DictReader(f))
+  with open('tests/manifest.csv') as f:codes=set(int(r['Unicode'][2:],16) for r in csv.DictReader(f))
   self.assertEqual(len(codes),46491)
   for style in ('Regular','SemiBold','Bold','Italic','Monospace'):
    with self.subTest(style=style):

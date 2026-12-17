@@ -1,0 +1,5 @@
+fonttools==4.58.5
+Pillow==11.3.0
+skia-pathops==0.8.0.post2
+
+uharfbuzz==0.48.0

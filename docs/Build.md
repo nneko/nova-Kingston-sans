@@ -1,0 +1,143 @@
+# Building Nova Kingston Sans
+
+[Project overview](../README.md) · [Design specification](Specification.html)
+
+## Build from the full ZIP
+
+The archive includes the source and validation assets. Extract it, open the repository directory and use GNU Make, a C++17 compiler and Python with venv. On Apple Silicon with CPython 3.9, the included wheels support an offline installation.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install --no-index --find-links=aux/wheels -r requirements.txt
+make
+make docs
+```
+
+For other platforms or Python versions, use `python3 -m pip install -r requirements.txt` in the virtual environment to fetch compatible packages. The build and tests then run offline.
+
+## Prepare a checkout
+
+On Linux or macOS, use Git, GNU Make and Python 3 with venv. The CI workflow uses Python 3.11. For the full suite, install a C++17 compiler. On Debian or Ubuntu the relevant packages are `git make python3-venv g++`. On macOS the Command Line Tools provide Make and Clang. Install Python separately if needed. Select a compiler with `make CXX=g++ test-all` or `make CXX=clang++ test-all`.
+
+The pinned Python packages include HarfBuzz through uharfbuzz, FreeType through Pillow wheels, fontTools and skia-pathops. If building Pillow from source, enable FreeType support. Once the packages and repository files are available, all targets work offline. No system fonts, CoreText, RAQM or display server are required.
+
+```sh
+git clone https://github.com/nneko/nova-Kingston-sans.git
+cd nova-Kingston-sans
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements.txt
+```
+
+An ordinary Git checkout includes every source and validation fixture. The GitHub source archive and a fresh clone use the same build commands.
+
+Use a fresh checkout to verify a release. The build writes generated files under `build/`. It preserves the checked-in masters and validation fixtures. Override the interpreter with `make PYTHON=.venv/bin/python` if needed. Run Python with assertions enabled.
+
+## Choose a target
+
+| Target | What it does |
+| --- | --- |
+| `make outlines` | Scan 495 SVG sheets and write one CFF per style to `build/outlines/`. |
+| `make otf` | Compile the outlines and assemble five OTFs, a README and LICENSE in `build/opentype/`. |
+| `make woff` | Build the required OTFs and generate five WOFFs with their README and LICENSE in `build/woff/`. |
+| `make` | Build both formats and run the complete suite with both bundled and CSV reference checks. |
+| `make all` | Build both formats only. |
+| `make test` | Run the complete build and the standard regression checks. |
+| `make test-render` | Render every mapped character except NUL at 16, 32 and 64 pixels and shape multilingual samples. |
+| `make test-geometry` | Compare contours, baselines, weight, shoulders and adjacent glyphs with the previous release. |
+| `make test-optical` | Measure the bundled references and run the independent comparisons. |
+| `make test-all` | Run all four validation targets using the bundled fonts. |
+| `make test-csv` | Run optical validation with saved measurements only. |
+| `make test-all-csv` | Run the full suite without the reference font downloads. |
+| `make docs` | Generate a new documentation snapshot under `build/docs/` without replacing existing files. |
+| `make banner` | Render the plain README banner. The specification banner from `make docs` adds cap height, x-height, baseline and descender guides to Kingston. |
+
+Each target builds its prerequisites. For a complete build and validation, run `make`. The first build takes longer because every OTF must be compressed. Later runs scan all sheets and preserve identical CFF outputs. Use `make -j 2 all` to process two styles concurrently if memory permits. Publish only the two format directories.
+
+## Edit an outline
+
+1. Locate the style and Unicode group in `source/<style>/*.svg`. For instance, `glyph-004B` identifies K. Edit its child path's `d` in font coordinates. Preserve the group ID, advance, sheet and presentation transform. Each inked glyph must contain one closed path, which can have several contours. Flatten any path transforms. The sheet's labels and positioning are for viewing.
+2. Run `make outlines`. The compiler reads all 99 sheets per style and the unencoded missing glyph in `extra/notdef.svg`. It writes CFF files only to `build/outlines/`.
+3. Run `make otf` and inspect the result. The existing horizontal metrics come from `metadata.ttx`. Changes to advances, side bearings, font bounds, naming or positioning need corresponding source edits. Keep the fullwidth equivalents centred within their own advances.
+4. Run `make test`. An unapproved edit should cause a fixture mismatch. Review the affected glyphs and compare the builds before accepting any change to expected values.
+
+### How the conversion works
+
+SVG paths supply every coordinate. The index in `aux/<style>.index` checks sheet membership and whether a glyph is blank. The compiler rounds absolute coordinates to the 16.16 grid before it encodes relative Type 2 operands. The SVG data-optimize flag controls compact encoding. Regular uses `grouping.json` to preserve operator grouping for 38 shapes. It contains operator names and operand counts only. A topology change that no longer fits the grouping uses the general encoder.
+
+The CFF naming and matrix data live in `dictionary.json`. For one style run `python3 -B aux/compile-outlines.py Regular`. Build inputs exclude old release fonts. The manual review and geometry tests restore one frozen comparison release from numbered zlib chunks in `tests/fixtures/previous/` to `build/validation/previous/` and verify its SHA-256. Run `python3 -B tests/integration/baseline.py` before invoking a historical test directly. The earlier approved outline comparison uses per-glyph SHA-256 values in `tests/fixtures/<style>.sha256`. These cannot supply any drawing coordinates.
+
+## Validation
+
+The default suite checks the accepted inventory, all five character maps, changed programs against [the edit list](../tests/fixtures/svg-edits.json), SVG geometry, 260 fullwidth letter pairs, binary fingerprints, layout clearance, fontTools recompilation and decompressed WOFF equivalence. The CFF, Type 2 and OTF fingerprints are stored in `tests/fixtures/outlines.json`, `tests/fixtures/charstrings.json` and `tests/integration/family.json`. Keep those expectations independent of the build. Changing a hash without checking the diff can hide a regression.
+
+The standard suite also checks embedded specimens and compares HarfBuzz glyph positions and advances to the GPOS rules. The build explicitly selects the fontTools layout packer so installing uharfbuzz preserves the approved OTF hashes. Run `make test-all` with Python assertions enabled and the validation inputs under `resources/` and `tests/fixtures/` present.
+
+The geometry target first checks the measurement engine against a square, a counter, quadratic and cubic arches and an empty glyph. The full suite uses HarfBuzz to read unhinted curves and a shared C++17 program to integrate area, calculate curve extrema and measure strokes along 32 scanlines on each axis. The local binary stream uses native doubles and is discarded after each run. Pillow rasterizes the fonts through FreeType. Shaping and raster tests run separately on every host. The checks do not certify any specific operating system text renderer.
+
+### Verify reference measurements
+
+Use `make test-all` for release validation. It verifies the resource digests in `resources/SHA256SUMS`, measures the 14 reference faces used in the comparison and requires exact equality with the saved CSVs at their recorded precision. A missing font or a different value fails the check. The first mismatched line is reported. Checks never update their own expectations.
+
+Use `make test-all-csv` without the reference fonts. It verifies the same 14 CSVs against `tests/fixtures/widths/checksums.json` and measures the five freshly built Nova styles. The source masters, previous Nova fixtures and Python dependencies are still required. The distribution notices have fallback copies in `aux/notices/`. Run `make test-optical` or `make test-csv` to isolate the comparison.
+
+Both modes use identical scoring rules and check every style and script summary against `tests/fixtures/optical.json` from the earlier bundled-font benchmark. Reports go under `build/optical-*/validation/`. See `balance/` for per-glyph scores, `independent/` for the second scoring method, `review-24.csv` for the review sample and `uncovered.csv` for every visible character without a comparison across all styles. The prior Nova.csv is retained as historical data. It is not a reference font.
+
+For an intentional reference upgrade, generate candidate CSVs in a new directory with `python3 -B tests/optical/references.py build/candidate-widths`. Review the differences and update the digests and expected summaries only after approval. The [CI workflow](../.github/workflows/validate.yml) runs both modes on Linux x86_64, Linux arm64 and macOS.
+
+The fullwidth contour check compares vertical bounds and topology with the current Latin counterpart. Other glyphs use the previous build as their reference. Width comparisons use the reference assets in `resources/` and the batch column in `tests/manifest.csv`.
+
+## Generate the documentation
+
+Run `make docs` from the repository root. The command prints the new snapshot directory under `build/docs/` when validation succeeds. Each directory has a UTC timestamp and a unique suffix. Repeated runs preserve previous snapshots, the checked-in documentation and existing font builds.
+
+Open `Specification.html` in that directory to read the specification offline. The generator uses `docs/Specification.html` as its template, refreshes the five embedded WOFF subsets, redraws the title and replaces the spacing comparison. It keeps the prose and construction diagrams from the template.
+
+The snapshot also contains `banner.svg`, `spacing.svg`, `LICENSE` and a `manual/` folder with the interactive review, SVG sheets and CSV measurements. Review decisions start pending. The Noto comparison column requires the optional Noto Sans reference font.
+
+This target compiles temporary OTFs and runs the specimen, spacing and CSV-based optical checks. It needs the Python dependencies, a C++17 compiler and the source and fixture files described above. Temporary files are removed after the run. Plain `make` continues to run the full build and validation workflow.
+
+### Visual comparisons
+
+Run `make review` to regenerate the inspection sheets using the checked-in reference measurements and current OTFs. Plain `make` and `make test` include this step. The command prints a fresh `build/optical-*/manual/` path. Open the files locally. The Noto comparison column appears when the reference font is present.
+
+* `signs.svg` compares the earlier and revised number signs, both pinned numerals, the retained dollar sign, lowercase s and n.
+* `greek.svg` shows standalone U+0344 and shaped iota and upsilon. The test checks equivalent input sequences, advance preservation, anchor positions and clearance. Compare the revised Greek positioning in `greek-placement.svg`. Use U+0308 followed by U+0301 when entering the decomposed marks.
+* `lowercase.csv` records lower quartile stroke widths on both axes and twice area divided by perimeter for a–z, 4 and 7. The independent s check measures the spine normal to its tangent after removing italic slant.
+* `s-variants.svg` and `s-variants.csv` compare the base letter with ten accented forms and the fullwidth letter. The check samples 94 horizontal levels between y=60 and y=990. The integrated cedilla has its own existing contour. Small edge differences are expected there.
+* `nova-only.svg` shows characters without external coverage. Check internal stroke balance, terminals, proportions and counters.
+* `keyboard.svg` covers all 95 US ANSI characters. `comparison.svg` and `five-styles.svg` record the reference selection changes.
+* `review.html` supports exporting human decisions. Both 4 and 7 are pinned in the 24-character sample. All six uncovered symbols remain visible independently of the sample.
+
+The external optical comparison measures relative weight, density and stroke widths. It cannot establish semantic correctness or require identical outlines.
+
+### Latin body heights
+
+Run `make test-geometry` or the default `make`. The same guides apply to all five styles, including the two heavier weights. Latin letters sit at 0 and reach 1,020 for lowercase bodies or 1,460 for capitals. The test measures outline extrema in font units with a tolerance of 0.01. Detached accents, dots, ascenders and descenders can extend beyond the body. Connected marks can obscure an extremum, so the direct check measures only the accessible edge in those cases. The contour test also checks vertical extents against the previous release, applying the new targets to the Latin bodies and preserving other scripts’ existing limits.
+
+After `make otf`, run `python3 -B tests/integration/latin_height.py` to isolate the guide checks. All sheets also participate in the contour and weight checks. The non-Latin glyphs keep their script-specific vertical metrics.
+
+### Reference height benchmark
+
+Run `make test-heights` to check the five Nova OTFs against the body guides and compare all 28 bundled reference fonts with `tests/fixtures/reference-heights.csv`. Run `make test-heights-csv` without the resource fonts. This still measures the five compiled Nova fonts and checks the frozen reference checksum. The default build runs both modes through the optical and CSV tests. Reports are written to fresh `build/height-benchmark-*.csv` files.
+
+The benchmark checks the 13 lowercase letters `acemnorsuvwxz` and all 26 capitals. It measures unhinted outline extrema in each font’s own units and reports normalized values per 1,000 em. Nova’s targets are 0 and 1,020 for lowercase bodies and 0 and 1,460 for capitals, with a tolerance below 0.01 font units. Reference letters retain their own measured limits. Review reference changes independently before changing the frozen data and its SHA-256 digest. The separate Latin height test covers accents, extensions and fullwidth forms.
+
+The documentation build draws the multilingual header, letter construction diagrams and measured slash angles from the compiled family with `aux/construction.py`.
+
+### Heavy-weight roundness and joins
+
+Run `python3 -B tests/integration/roundness.py` after `make otf`. The default geometry suite includes this check. It measures the compiled SemiBold and Bold o on both contours. Each circle consists of sixteen cubic arcs. Sampled radial error must stay below 0.001 font units. The counter and the outside share the same centre at half the advance width and y = 510. The outer diameter is 1,020. The inner diameter is 584 in SemiBold and 532 in Bold.
+
+The test also checks the two parallel edges of the z diagonal, the turns where g and h meet their stems, and base-outline identity in fullwidth and detached-accent forms. Letters with an integrated horn or ogonek have different contour structures and retain their own construction.
+
+## Contour and terminal review
+
+Run `make test-geometry` to check all five styles. The tests inspect individual stem feet, double low points, the M centre, diagonal edges and numeral counters. They check U and V row alignment and keep the intended top offsets of p, q, g and r. The heavy Q tail follows the Regular direction. Standard and fullwidth forms are checked together.
+
+The all-script scan writes `build/validation/joins.csv` and compares it with the checked-in inventory. Each row identifies a change of curvature sign, a large curvature jump or a shallow turn at a join. These are review indicators. For example, a rounded terminal can reverse curvature while retaining a continuous tangent. Inspect new and removed rows alongside the SVGs before updating expectations. Run `python3 -B tests/integration/joins.py build/opentype build/candidate.csv` to produce an independent candidate report.
+
+The comparison release and its integrity hashes are test data. Keep the numbered chunks together. For a distribution build alone, `make all` needs neither the historical comparison nor reference fonts.
+
+The terminal test deliberately introduces defects in memory and verifies that each is rejected. It checks equivalent stroke width using twice the filled area divided by the contour perimeter. For the 2, the comparison is the mean of the 6 and 9 from the same style and width class. The accepted ratio is 0.98 to 1.04 for SemiBold and Bold and 0.94 to 1.04 for the other styles. These are internal balance checks. Reference-font deviations are reported separately.

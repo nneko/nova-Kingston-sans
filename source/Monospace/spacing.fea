@@ -1,13 +1,22 @@
 languagesystem DFLT dflt;
 languagesystem latn dflt;
 feature kern {
-  pos uni0062 <90 0 0 0> uni0072;
+  pos uni0062 <235 0 0 0> uni0072;
   pos uni0072 <30 0 0 0> uni006F;
   pos uni006A <65 0 0 0> uni0075;
   pos uni006C <52 0 0 0> uni0061;
   pos uni0070 <32 0 0 0> uni0073;
   pos uni0075 <-24 0 0 0> uni006D;
-  pos uni006F <-45 0 0 0> uni0077;
+  pos uni006F <-180 0 0 0> uni0077;
   pos uni0067 <35 0 0 0> uni002E;
   pos uni0074 <50 0 0 0> uni006F;
 } kern;
+
+# Attach the Greek dialytika and tonos by the midpoint of the two dots.
+markClass uni0344 <anchor -928 1650> @GreekDialytikaTonos;
+feature mark {
+  script grek;
+  language dflt;
+  pos base uni03B9 <anchor 716 1338> mark @GreekDialytikaTonos;
+  pos base uni03C5 <anchor 800 1338> mark @GreekDialytikaTonos;
+} mark;

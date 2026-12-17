@@ -1,3 +1,4 @@
+from height_rules import guides
 import sys
 from pathlib import Path
 from fontTools.ttLib import TTFont
@@ -53,18 +54,22 @@ for s,changed in json.load(open('tests/fixtures/shoulders.json')).items():
    prior=pairs(a)
    kdelta=dict(Regular=-120,SemiBold=-106,Bold=-101,Italic=-120,Monospace=50)[s]
    updates={'to':kdelta} if s=='Monospace' else {'to':kdelta,'tǫ':kdelta}
+   updates.update(json.loads(Path('tests/fixtures/rounded-pairs.json').read_text()).get(s,{}))
+   if s=='Monospace':
+    assert prior['br']==90 and prior['ow']==-45
+    prior={**prior,'br':235,'ow':-180}
    assert not prior.keys() & updates.keys()
-   assert pairs(b)==dict(prior,**updates)
+   assert pairs(b)=={**prior, **updates, **json.loads(Path('tests/fixtures/capital-t.json').read_text()).get(s,{})}
   elif tag not in ('CFF ','head'):assert a.reader[tag]==b.reader[tag],tag
  cm=b.getBestCmap();A,B=[t['CFF '].cff[0].CharStrings for t in (a,b)]
- assert {n for n in a.getGlyphOrder() if A[n].bytecode!=B[n].bytecode}=={cm[ord(c)] for c in changed}
+ assert {n for n in a.getGlyphOrder() if A[n].bytecode!=B[n].bytecode}=={cm[ord(c)] for c in changed+json.loads(Path('tests/fixtures/svg-edits.json').read_text())[s]}
  ag,bg=a.getGlyphSet(),b.getGlyphSet();deviations=[];walls=0
  for c in changed:
   n=cm[ord(c)];before,after=parts(ag,n),parts(bg,n);p=shape(after);q=pathops.simplify(p)
   assert len(before)==len(after)==len(q) and abs(p.area-q.area)<1,(s,c)
   for old,new in zip(before,after):
    u,w=measure(old);v,z=measure(new)
-   assert w*z>0 and delta(u[1::2],v[1::2])<.01,(s,c,u,v)
+   assert w*z>0 and delta(guides(ord(c),u[1::2]) if u[3]>210 and u[1]<850 else u[1::2],v[1::2])<.01,(s,c,u,v)
    if w>0:assert abs(w-z)<1,(s,c,w,z)
   for x,y in stems(before,s):
    k=math.tan(math.radians(10)) if s=='Italic' else 0
@@ -72,6 +77,7 @@ for s,changed in json.load(open('tests/fixtures/shoulders.json')).items():
    for part in after:
     p=part[0][1][0]
     for op,pts in part[1:]:
+     if op=="closePath":op,pts="lineTo",part[0][1]
      if not pts:continue
      q=pts[-1]
      if op=='lineTo' and min(p[1],q[1])<y<max(p[1],q[1]):X.append(p[0]+(q[0]-p[0])*(y-p[1])/(q[1]-p[1])-y*k)

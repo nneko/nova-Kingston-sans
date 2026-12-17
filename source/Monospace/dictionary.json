@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "FullName": "Nova Kingston Sans Monospace",
+  "FamilyName": "Nova Kingston Sans",
+  "Weight": "Regular",
+  "isFixedPitch": 1,
+  "FontMatrix": [
+    0.0005,
+    0,
+    0,
+    0.0005,
+    0,
+    0
+  ],
+  "FontBBox": [
+    0,
+    -1765,
+    1803,
+    1628
+  ],
+  "FontName": "NovaKingstonSans-Monospace"
+}

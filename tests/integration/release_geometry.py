@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 from fontTools.ttLib import TTFont
@@ -39,15 +40,20 @@ for s in ['Regular','SemiBold','Bold','Italic','Monospace']:
    prior=pairs(old)
    kdelta=dict(Regular=-120,SemiBold=-106,Bold=-101,Italic=-120,Monospace=50)[s]
    updates={'to':kdelta} if s=='Monospace' else {'to':kdelta,'tǫ':kdelta}
+   updates.update(json.loads(Path('tests/fixtures/rounded-pairs.json').read_text()).get(s,{}))
+   if s=='Monospace':
+    assert prior['br']==90 and prior['ow']==-45
+    prior={**prior,'br':235,'ow':-180}
    assert not prior.keys() & updates.keys()
-   assert pairs(f)==dict(prior,**updates)
+   assert pairs(f)=={**prior, **updates, **json.loads(Path('tests/fixtures/capital-t.json').read_text()).get(s,{})}
   elif k not in ['CFF ','head']:assert old.reader[k]==f.reader[k],k
  a,b=[t['CFF '].cff[0].CharStrings for t in (old,f)]
  changed={n for n in f.getGlyphOrder() if a[n].bytecode!=b[n].bytecode}
  expected=set(map(ord,'nñńņňŉƞǹȵṅṇṉrŕŗřȑȓɍṛṟ'))
+ expected.update(map(ord,json.loads(Path('tests/fixtures/svg-edits.json').read_text())[s]))
  assert changed=={cm[cp] for cp in expected}
  sources={}
- for file in (Path('source')/s).glob('*Latin*.svg'):
+ for file in (Path('source')/s).glob('*.svg'):
   for g in ET.parse(file).iter():
    if len(g) and g.get('id','').startswith('glyph-'):sources[int(g.get('id')[6:],16)]=g[0].get('d')
  for cp in sorted(expected|set(map(ord,'sStlnra'))):

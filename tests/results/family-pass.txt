@@ -1,1 +1,0 @@
-Nova Kingston Sans 1.0 — tests/integration/test_family.py passed on macOS arm64. All five styles passed. Local FreeType scans and layout checks are recorded in the adjacent logs. Native Linux was not rerun.

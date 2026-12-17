@@ -9,8 +9,8 @@ proof=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1490 1570"><rect wi
 def label(x,y,t,size=20):
  proof.append(f'<text x="{x}" y="{y}" font-family="Helvetica,Arial,sans-serif" font-size="{size}" fill="#006d66">{t}</text>')
 label(46,55,'Nova Kingston Sans   /   1.0     •     Latin spacing',32)
-label(46,107,'01    Approved spacing')
-label(760,107,'02    Production spacing')
+label(46,107,'01    Base spacing (kerning disabled)')
+label(760,107,'02    Optical spacing (kerning enabled)')
 for i,(s,h) in enumerate(json.load(open('tests/fixtures/outlines.json')).items()):
  p=Path('build/opentype')/('NovaKingstonSans-'+s+'.otf')
  f=TTFont(p)
@@ -39,6 +39,14 @@ for i,(s,h) in enumerate(json.load(open('tests/fixtures/outlines.json')).items()
    line=d[k*w:(k+1)*w]
    if line.strip(b'\0'):out[y+k]=(x+w-len(line.lstrip(b'\0')),x+len(line.rstrip(b'\0')))
   return out
+ if mono:
+  assert (pairs['br'],pairs['ro'],pairs['ow'])==(235,30,-180)
+  for c in 'brown':
+   assert g[cm[ord(c)]].width==1600
+ if not mono:
+  expected=json.loads(Path('tests/fixtures/capital-t.json').read_text())[s]
+  for pair,value in expected.items():
+   assert pairs.get(pair)==value,(s,pair,pairs.get(pair),value)
  gap=[]
  for (l,r),v in pairs.items():
   L,R=rows(l),rows(r)
